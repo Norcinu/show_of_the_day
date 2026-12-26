@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<!DOCTYPE package-info SYSTEM "http://www.simplemachines.org/xml/package-info">
+<package-info xmlns="http://www.simplemachines.org/xml/package-info" xmlns:smf="http://www.simplemachines.org/">
+	<id>Steve:ShowOfTheDay</id>
+	<name>Show of the Day</name>
+	<version>1.1.1</version>
+	<type>modification</type>
+
+	<install for="2.1 - 2.1.99">
+		<require-file name="Sources/Subs-ShowOfTheDay.php" destination="$sourcedir" />
+		<database>install.php</database>
+		<redirect url="?action=admin;area=modsettings;sa=sotd" timeout="2000" />
+	</install>
+
+	<uninstall for="2.1 - 2.1.99">
+		<database>uninstall.php</database>
+		<remove-file name="$sourcedir/Subs-ShowOfTheDay.php" />
+	</uninstall>
+</package-info>
