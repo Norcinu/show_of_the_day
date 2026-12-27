@@ -7,7 +7,7 @@ if (!defined('SMF'))
  */
 function scheduled_show_of_the_day()
 {
-    global $sourcedir, $modSettings;
+    global $sourcedir, $modSettings, $user_info;
 
     $board_id    = !empty($modSettings['sotd_board_id']) ? (int) $modSettings['sotd_board_id'] : 1;
     $member_id   = !empty($modSettings['sotd_member_id']) ? (int) $modSettings['sotd_member_id'] : 1;
@@ -41,11 +41,10 @@ function scheduled_show_of_the_day()
           . '[b]Setlist:[/b]' . "\n" . $show['setlist'] . "\n\n"
           . '[url=' . $show['url'] . ']Listen on Relisten[/url]';
 
-
     if (empty($user_info) || !is_array($user_info))
     {
         $user_info = array(
-            'id' => $poster_id,
+            'id' => $member_id,
             'ip' => '127.0.0.1',
             'ip2' => '127.0.0.1',
             'name' => $poster_name,
@@ -77,6 +76,7 @@ function scheduled_show_of_the_day()
         'id' => $member_id,
         'name' => $poster_name,
         'email' => '',
+        'ip' => '127.0.0.1',
         'update_post_count' => true,
     );
 
