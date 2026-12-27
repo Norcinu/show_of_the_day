@@ -41,7 +41,21 @@ function scheduled_show_of_the_day()
           . '[b]Setlist:[/b]' . "\n" . $show['setlist'] . "\n\n"
           . '[url=' . $show['url'] . ']Listen on Relisten[/url]';
 
-    require_once($sourcedir . '/Subs-Post.php');
+
+    if (empty($user_info) || !is_array($user_info))
+    {
+        $user_info = array(
+            'id' => $poster_id,
+            'ip' => '127.0.0.1',
+            'ip2' => '127.0.0.1',
+            'name' => $poster_name,
+            'is_guest' => false,
+            'is_admin' => false,
+            'is_mod' => false,
+            'permissions' => array(),
+            'groups' => array(0),
+        );
+    }
 
     $msgOptions = array(
         'id' => 0,
@@ -66,6 +80,7 @@ function scheduled_show_of_the_day()
         'update_post_count' => true,
     );
 
+    require_once($sourcedir . '/Subs-Post.php');
     createPost($msgOptions, $topicOptions, $posterOptions);
 
     if ($topic_id === 0 && !empty($topicOptions['id']))
