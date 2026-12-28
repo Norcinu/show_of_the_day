@@ -17,10 +17,19 @@ function scheduled_show_of_the_day()
     $show  = sotd_fetch_relisten_show($today);
 
     if (empty($show))
+    {
+        log_error('Show of the Day: No show returned from Relisten API for' . 
+            $today . 
+            ' (check API reachability, configured artists, or recent history).', 'general', __FILE__, __LINE__);
+
         return true;
+    }
 
     if (!empty($modSettings['sotd_last_id']) && $modSettings['sotd_last_id'] === $show['id'])
+    {
+        log_error('Show of the Day: Skipped posting duplicate show ' . $show['id'] . '.', 'general', __FILE__, __LINE__);
         return true;
+    }
 
     $topic_id = !empty($modSettings['sotd_topic_id']) ? (int) $modSettings['sotd_topic_id'] : 0;
     if ($topic_id > 0 && !sotd_topic_exists($topic_id))
@@ -208,13 +217,31 @@ function sotd_fetch_artist_best_on_date($slug, $band_name, $mm_dd, $exclude_ids 
         (int) $day
     );
 
-    $raw = fetch_web_data($url);
+    /* $raw = fetch_web_data($url);
     if (empty($raw))
         return null;
 
     $shows = json_decode($raw, true);
     if (!is_array($shows) || empty($shows))
         return null;
+     */
+
+    $raw = fetch_web_data($url);
+    if (empty($raw))
+    {
+        log_error('Show of the Day: Empty response from Relisten API for ' . $slug . ' (' . $mm_dd . ').', 'general', __FILE__, __LINE__);
+        return null;
+    }
+
+    $shows = json_decode($raw, true);
+    if (!is_array($shows))
+    {
+        log_error('Show of the Day: Invalid JSON from Relisten API for ' . $slug . ' (' . $mm_dd . ').', 'general', __FILE__, __LINE__);
+        return null;
+    }
+
+    if (empty($shows))
+        return null; // Normal case: this band simply didn't play on this date
 
     $best_show  = null;
     $best_score = -1.0;
