@@ -7,29 +7,19 @@ if (!defined('SMF'))
  */
 function scheduled_show_of_the_day()
 {
-    global $sourcedir, $modSettings, $user_info;
+    global $sourcedir, $modSettings, $smcFunc;
 
-    $board_id    = !empty($modSettings['sotd_board_id']) ? (int) $modSettings['sotd_board_id'] : 1;
-    $member_id   = !empty($modSettings['sotd_member_id']) ? (int) $modSettings['sotd_member_id'] : 1;
-    $poster_name = 'ShowBot';
+    $board_id  = !empty($modSettings['sotd_board_id']) ? (int) $modSettings['sotd_board_id'] : 1;
+    $member_id = !empty($modSettings['sotd_member_id']) ? (int) $modSettings['sotd_member_id'] : 1;
 
     $today = date('m-d');
     $show  = sotd_fetch_relisten_show($today);
 
     if (empty($show))
-    {
-        log_error('Show of the Day: No show returned from Relisten API for' . 
-            $today . 
-            ' (check API reachability, configured artists, or recent history).', 'general', __FILE__, __LINE__);
-
         return true;
-    }
 
     if (!empty($modSettings['sotd_last_id']) && $modSettings['sotd_last_id'] === $show['id'])
-    {
-        log_error('Show of the Day: Skipped posting duplicate show ' . $show['id'] . '.', 'general', __FILE__, __LINE__);
         return true;
-    }
 
     $topic_id = !empty($modSettings['sotd_topic_id']) ? (int) $modSettings['sotd_topic_id'] : 0;
     if ($topic_id > 0 && !sotd_topic_exists($topic_id))
@@ -50,20 +40,7 @@ function scheduled_show_of_the_day()
           . '[b]Setlist:[/b]' . "\n" . $show['setlist'] . "\n\n"
           . '[url=' . $show['url'] . ']Listen on Relisten[/url]';
 
-    if (empty($user_info) || !is_array($user_info))
-    {
-        $user_info = array(
-            'id' => $member_id,
-            'ip' => '127.0.0.1',
-            'ip2' => '127.0.0.1',
-            'name' => $poster_name,
-            'is_guest' => false,
-            'is_admin' => false,
-            'is_mod' => false,
-            'permissions' => array(),
-            'groups' => array(0),
-        );
-    }
+    require_once($sourcedir . '/Subs-Post.php');
 
     $msgOptions = array(
         'id' => 0,
@@ -81,15 +58,28 @@ function scheduled_show_of_the_day()
         'mark_as_read' => false,
     );
 
+    $request = $smcFunc['db_query']('', '
+        SELECT member_name, email_address
+        FROM {db_prefix}members
+        WHERE id_member = {int:member_id}
+        LIMIT 1',
+        array(
+            'member_id' => $member_id,
+        )
+    );
+    $member = $smcFunc['db_fetch_assoc']($request);
+    $smcFunc['db_free_result']($request);
+
+    $poster_name  = !empty($member['member_name']) ? $member['member_name'] : 'ShowBot';
+    $poster_email = !empty($member['email_address']) ? $member['email_address'] : 'noreply@localhost';
+
     $posterOptions = array(
         'id' => $member_id,
         'name' => $poster_name,
-        'email' => '',
-        'ip' => '127.0.0.1',
+        'email' => $poster_email,
         'update_post_count' => true,
     );
 
-    require_once($sourcedir . '/Subs-Post.php');
     createPost($msgOptions, $topicOptions, $posterOptions);
 
     if ($topic_id === 0 && !empty($topicOptions['id']))
@@ -217,31 +207,13 @@ function sotd_fetch_artist_best_on_date($slug, $band_name, $mm_dd, $exclude_ids 
         (int) $day
     );
 
-    /* $raw = fetch_web_data($url);
+    $raw = fetch_web_data($url);
     if (empty($raw))
         return null;
 
     $shows = json_decode($raw, true);
     if (!is_array($shows) || empty($shows))
         return null;
-     */
-
-    $raw = fetch_web_data($url);
-    if (empty($raw))
-    {
-        log_error('Show of the Day: Empty response from Relisten API for ' . $slug . ' (' . $mm_dd . ').', 'general', __FILE__, __LINE__);
-        return null;
-    }
-
-    $shows = json_decode($raw, true);
-    if (!is_array($shows))
-    {
-        log_error('Show of the Day: Invalid JSON from Relisten API for ' . $slug . ' (' . $mm_dd . ').', 'general', __FILE__, __LINE__);
-        return null;
-    }
-
-    if (empty($shows))
-        return null; // Normal case: this band simply didn't play on this date
 
     $best_show  = null;
     $best_score = -1.0;
