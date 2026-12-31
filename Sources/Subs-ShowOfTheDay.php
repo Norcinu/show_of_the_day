@@ -162,7 +162,6 @@ function sotd_fetch_relisten_show($mm_dd)
     if (empty($artists))
         return null;
 
-    // Leap-year anchor keeps 02-29 valid across non-leap years
     $base_ts = strtotime('2024-' . $mm_dd);
     if ($base_ts === false)
         return null;
